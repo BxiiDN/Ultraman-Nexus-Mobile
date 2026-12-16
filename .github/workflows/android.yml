@@ -63,7 +63,7 @@ jobs:
       # The plugin portal drops a request now and then; try the download alone before the real work.
       - name: Resolve Gradle plugins
         working-directory: build/engine/platforms/android
-        run: ./gradlew help -q || (sleep 40 && ./gradlew help -q)
+        run: ./gradlew help -q || { sleep 30; ./gradlew help -q --refresh-dependencies; } || { sleep 90; ./gradlew help -q --refresh-dependencies; }
       - name: Build
         working-directory: build/engine/platforms/android
         run: |

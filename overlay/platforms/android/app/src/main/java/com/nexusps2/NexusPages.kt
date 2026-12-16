@@ -240,7 +240,7 @@ fun NexusInfoPage(onBack: () -> Unit) {
             Note(tr("Driver Turnip bisa dipasang di dalam aplikasi untuk GPU Adreno tanpa root. Driver sistem tidak diubah.",
                 "On Adreno GPUs a Turnip driver can be installed inside the app, without root. The system driver is not changed."))
             Actions {
-                NexusAction("nexus.info.renderer", tr("Renderer & driver", "Renderer & driver"), primary = true) { UiNavigator.navigate(AppRoute.Settings(SettingsCategory.Performance)) }
+                NexusAction("nexus.info.renderer", tr("Renderer & driver", "Renderer & driver"), primary = true) { UiNavigator.navigate(AppRoute.Settings(SettingsCategory.Graphics)) }
                 NexusAction("nexus.info.overlay", tr("Monitor performa", "Performance monitor")) { UiNavigator.navigate(AppRoute.Settings(SettingsCategory.OnScreen)) }
                 NexusAction("nexus.info.audio", tr("Pengaturan audio", "Audio settings")) { UiNavigator.navigate(AppRoute.Settings(SettingsCategory.Audio)) }
                 NexusAction("nexus.info.patches", tr("Patch & widescreen", "Patches & widescreen")) { UiNavigator.navigate(AppRoute.PatchManager) }

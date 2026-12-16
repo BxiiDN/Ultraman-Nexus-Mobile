@@ -167,6 +167,10 @@ edit("build.gradle.kts",
       '        }\n'),
      ('        debug {\n', '        debug {\n            signingConfig = signingConfigs.getByName("nexus")\n'))
 
+# Only downloads a JDK where none is installed, and the plugin portal often answers "not found" for it.
+edit("../settings.gradle.kts",
+     ('plugins {\n    id("org.gradle.toolchains.foojay-resolver-convention") version "1.0.0"\n}\n', ""))
+
 manifest = ROOT / "src/main/AndroidManifest.xml"
 text = manifest.read_text(encoding="utf-8")
 # The sign-in page of an SDK this build does not contain, claiming the engine's own link scheme.
