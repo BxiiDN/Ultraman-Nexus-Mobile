@@ -84,13 +84,19 @@ def key(*names):
 
 
 class Pad:
-    """A gamepad Android sees as hardware. Keys from "adb shell input" do not count as one to the app."""
-    KEYS = {"A": 304, "B": 305, "UP": 544, "DOWN": 545, "LEFT": 546, "RIGHT": 547}
+    """A gamepad Android sees as hardware, with its D-pad on the hat axes as most have it.
+    Keys from "adb shell input" do not count as a gamepad to the app."""
+    BUTTONS = {"A": 304, "B": 305}
+    HAT = {"LEFT": (16, -1), "RIGHT": (16, 1), "UP": (17, -1), "DOWN": (17, 1)}
 
     def __init__(self):
         self.shell = subprocess.Popen(["adb", "shell", "uinput", "-"], stdin=subprocess.PIPE, text=True)
+        axes = {0: 127, 1: 127, 16: 1, 17: 1}
         self.send(command="register", name="Nexus Test Pad", vid=0x18D1, pid=0x2CFE, bus="bluetooth",
-                  configuration=[{"type": 100, "data": [1]}, {"type": 101, "data": list(self.KEYS.values())}])
+                  configuration=[{"type": 100, "data": [1, 3]}, {"type": 101, "data": list(self.BUTTONS.values())},
+                                 {"type": 103, "data": list(axes)}],
+                  abs_info=[{"code": code, "info": {"value": 0, "minimum": -top, "maximum": top, "fuzz": 0, "flat": 0, "resolution": 0}}
+                            for code, top in axes.items()])
         time.sleep(4)
 
     def send(self, **command):
@@ -99,8 +105,9 @@ class Pad:
 
     def press(self, *names):
         for n in names:
-            for down in (1, 0):
-                self.send(command="inject", events=[1, self.KEYS[n], down, 0, 0, 0])
+            kind, code, on = (3, *self.HAT[n]) if n in self.HAT else (1, self.BUTTONS[n], 1)
+            for value in (on, 0):
+                self.send(command="inject", events=[kind, code, value, 0, 0, 0])
                 time.sleep(0.15)
             time.sleep(0.8)
 
@@ -149,32 +156,6 @@ def run():
     check("PS2 runtime starts", find(r"^PS2 EMULATION$", 180))
     shot("02-runtime-ready")
 
-    ev = subprocess.Popen(["adb", "shell", "getevent", "-lt"], stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True)
-    time.sleep(2)
-    pad = Pad()
-    print("uinput alive:", pad.shell.poll(), flush=True)
-    pad.press("DOWN", "DOWN", "DOWN")
-    shot("d1")
-    print("uinput alive:", pad.shell.poll(), flush=True)
-    d = adb("shell", "dumpsys", "input", check=False)
-    for word in ("RecentQueue", "FocusedWindows", "FocusRequests"):
-        at = d.find(word)
-        print("DUMP", d[at:at + 3500], flush=True)
-    log = adb("logcat", "-d", check=False)
-    print("LOG1", "\n".join(l for l in log.splitlines() if re.search(r"InputDispatcher|WindowManager|System.out.*(KEY|PAD|JOY|INPUT)", l))[-5000:], flush=True)
-    adb("shell", "input", "gamepad", "keyevent", "KEYCODE_DPAD_DOWN", check=False)
-    time.sleep(1)
-    adb("shell", "input", "gamepad", "keyevent", "KEYCODE_DPAD_DOWN", check=False)
-    shot("d1b")
-    for code in (108, 108, 108):
-        print(adb("emu", "event", "send", f"1:{code}:1", "0:0:0", f"1:{code}:0", "0:0:0", check=False))
-        time.sleep(1)
-    shot("d2")
-    ev.terminate()
-    print("GETEVENT", ev.communicate()[0][-3500:], flush=True)
-    log = adb("logcat", "-d", check=False)
-    print("LOG", "\n".join(l for l in log.splitlines() if re.search(r"uinput|Uinput|Nexus Test|InputReader|EventHub", l))[-4000:], flush=True)
-    return
     check("Play without an ISO asks for one", tap(r"^MULAI PERMAINAN") and find(r"ISO belum dipilih", 15))
     shot("03-play-no-iso")
     check("Its button opens the ISO page", tap(r"^Pilih ISO$") and find(r"^KELOLA ISO$", 20))
