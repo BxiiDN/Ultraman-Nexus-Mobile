@@ -3,7 +3,6 @@ name: Android
 on:
   push:
     branches: [main]
-    tags: ['v*']
     paths-ignore: ['**/*.md', 'docs/**', '.github/workflows/runtime-tests.yml']
   pull_request:
   workflow_dispatch:
@@ -98,3 +97,31 @@ jobs:
     needs: apk
     uses: ./.github/workflows/ui.yml
     with: { run: '${{ github.run_id }}' }
+
+  # Publishes a version once, the first time main builds and passes with a new VERSION_NAME.
+  release:
+    needs: [apk, ui]
+    if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    permissions:
+      contents: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v6
+      - name: Is this version out already?
+        id: out
+        run: |
+          if gh release view "v$VERSION_NAME" > /dev/null 2>&1; then echo "new=no" >> "$GITHUB_OUTPUT"; else echo "new=yes" >> "$GITHUB_OUTPUT"; fi
+      - uses: actions/download-artifact@v4
+        if: steps.out.outputs.new == 'yes'
+        with: { name: UltramanNexusPS2-release, path: dist }
+      - name: Publish
+        if: steps.out.outputs.new == 'yes'
+        run: |
+          scripts/prepare_engine.sh
+          tar --zstd --exclude-vcs -cf "dist/UltramanNexusPS2-$VERSION_NAME-source.tar.zst" -C build engine
+          (cd dist && sha256sum *.apk *.tar.zst | tee SHA256SUMS.txt)
+          gh release create "v$VERSION_NAME" --target "$GITHUB_SHA" --prerelease --title "Ultraman Nexus PS2 $VERSION_NAME" \
+            --notes-file docs/RELEASE_NOTES.md dist/*.apk dist/*.tar.zst dist/SHA256SUMS.txt

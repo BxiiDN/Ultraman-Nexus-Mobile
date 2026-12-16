@@ -14,7 +14,28 @@ Ultraman Nexus tercatat di GameDB runtime sebagai `SLPS-20420` (NTSC-J), tanpa n
 
 ## Hasil uji
 
-<!-- RESULTS -->
+Diperbarui 16 Desember 2026.
+
+| # | Yang diuji | Hasil | Cara |
+|---|---|---|---|
+| 1 | APK dapat dipasang | Lulus | Emulator Android 14, ukuran tablet dan ponsel |
+| 2 | ISO dapat dipilih | Lulus | Pemilih file Android |
+| 3 | ISO dapat dibaca | Lulus | Disc uji buatan sendiri, bukan game. Serial, judul, ukuran, dan lokasi terbaca |
+| 4 | BIOS dapat dikonfigurasi | Sebagian | Halaman impor terbuka dan Play tertahan tanpa BIOS. Impor BIOS asli belum diuji |
+| 5 | Runtime dapat diinisialisasi | Lulus | Runtime ARM64 siap di emulator, lewat penerjemah biner Android |
+| 6 | Game dapat boot | **Belum diuji** | Butuh BIOS dan ISO asli |
+| 7 | Grafik dapat dirender | **Belum diuji di Android** | |
+| 8 | Audio dapat dimainkan | **Belum diuji di Android** | |
+| 9 | Kontroler berfungsi | Sebagian | Navigasi launcher dengan D-pad lulus. Di dalam game belum diuji |
+| 10 | Save data dapat disimpan | **Belum diuji** | Halaman memory card terbuka |
+| 11 | Save state dapat dimuat | **Belum diuji di Android** | |
+| 12 | Pengaturan grafis berpengaruh | **Belum diuji** | Pengaturannya milik ARMSX2 dan tersambung ke runtime |
+
+### Tes runtime di CPU ARM64 asli
+
+Tes bawaan ARMSX2 dijalankan di Linux ARM64: **14 dari 14 rangkaian lulus**. Isinya antara lain JIT, GS, SPU2, IPU, dan core. Ini menunjukkan runtime-nya sehat, tetapi bukan bahwa Ultraman Nexus berjalan.
+
+Log lengkapnya ada di tab Actions: **PS2 runtime tests (ARM64)**, **Android**, dan **Launcher UI**.
 
 ## Pilihan grafis
 

@@ -4,7 +4,7 @@
 
 Setiap push ke `main` membuat APK debug dan release di tab **Actions**, workflow **Android**. Untuk build manual, buka workflow itu lalu tekan **Run workflow**. APK ada di bagian **Artifacts**.
 
-Tag `v*` ikut dibangun oleh workflow yang sama.
+Untuk merilis versi baru, ubah `VERSION_NAME` di `.github/workflows/android.yml` dan catatan di `docs/RELEASE_NOTES.md`. Setelah build dan uji launcher lulus di `main`, workflow membuat Release-nya satu kali.
 
 ## Di komputer sendiri
 
