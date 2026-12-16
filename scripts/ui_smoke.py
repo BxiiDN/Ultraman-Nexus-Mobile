@@ -8,6 +8,7 @@ BIOS. It has no BIOS and no game, so it cannot show a game booting.
 
 Usage: ui_smoke.py app.apk application.id disc.iso output-folder
 """
+import json
 import pathlib
 import re
 import subprocess
@@ -80,6 +81,28 @@ def key(*names):
     for n in names:
         adb("shell", "input", "keyevent", n)
         time.sleep(0.7)
+
+
+class Pad:
+    """A gamepad Android sees as hardware. Keys from "adb shell input" do not count as one to the app."""
+    KEYS = {"A": 304, "B": 305, "UP": 544, "DOWN": 545, "LEFT": 546, "RIGHT": 547}
+
+    def __init__(self):
+        self.shell = subprocess.Popen(["adb", "shell", "uinput", "-"], stdin=subprocess.PIPE, text=True)
+        self.send(command="register", name="Nexus Test Pad", vid=0x18D1, pid=0x2CFE, bus="bluetooth",
+                  configuration=[{"type": 100, "data": [1]}, {"type": 101, "data": list(self.KEYS.values())}])
+        time.sleep(4)
+
+    def send(self, **command):
+        self.shell.stdin.write(json.dumps({"id": 1, **command}) + "\n")
+        self.shell.stdin.flush()
+
+    def press(self, *names):
+        for n in names:
+            for down in (1, 0):
+                self.send(command="inject", events=[1, self.KEYS[n], down, 0, 0, 0])
+                time.sleep(0.15)
+            time.sleep(0.8)
 
 
 def alive():
@@ -216,22 +239,27 @@ def run():
     tap(r"^Main Menu$")
 
     find(r"^MULAI PERMAINAN", 20)
-    # The first press only takes Android out of touch mode, the second lands on the first entry.
-    key(*["KEYCODE_DPAD_DOWN"] * 3)
-    shot("14-dpad")
-    key("KEYCODE_DPAD_CENTER")
-    check("A D-pad opens a page", find(r"^PENGATURAN GRAFIS$", 10))
-    key("KEYCODE_DPAD_RIGHT")
-    shot("15-dpad-in-page")
-    key("KEYCODE_BACK")
+    pad = Pad()
+    check("A gamepad is recognised", open_page("Pengaturan Kontrol", "PENGATURAN KONTROL") and find(r"^Nexus Test Pad \(Siap\)$", 15))
+    shot("14-gamepad")
+    tap(r"^Main Menu$")
     find(r"^MULAI PERMAINAN", 15)
-    key("KEYCODE_DPAD_DOWN", "KEYCODE_DPAD_DOWN", "KEYCODE_DPAD_CENTER")
-    check("The menu still follows the D-pad after a page change", find(r"^KELOLA ISO$", 10))
-    key("KEYCODE_DPAD_DOWN", "KEYCODE_DPAD_CENTER")
-    check("And from one page to the next", find(r"^SAVE DATA$", 10))
-    key("KEYCODE_BACK")
+    # The first press may only take Android out of touch mode, so this lands on one page or the next.
+    pad.press("DOWN", "DOWN", "DOWN")
+    shot("15-pad-on-menu")
+    pad.press("A")
+    check("The gamepad opens a page", find(r"^(PENGATURAN GRAFIS|KELOLA ISO)$", 10))
+    pad.press("RIGHT")
+    shot("15b-pad-in-page")
+    pad.press("B")
+    check("Its B button goes back", find(r"^MULAI PERMAINAN", 15))
+    pad.press("DOWN", "DOWN", "A")
+    check("The menu starts from its first entry again", find(r"^KELOLA ISO$", 10))
+    pad.press("DOWN", "A")
+    check("And goes on from the page that is open", find(r"^SAVE DATA$", 10))
+    pad.press("B")
     find(r"^MULAI PERMAINAN", 15)
-    key("KEYCODE_BACK")
+    pad.press("B")
     check("Back on the launcher asks before closing", find(r"Keluar dari aplikasi", 15))
     shot("16-exit")
     check("App is still running", alive())

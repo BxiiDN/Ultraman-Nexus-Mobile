@@ -30,11 +30,13 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -229,12 +231,18 @@ internal fun NxButton(d: NxDims, id: String, label: String, look: NxLook, modifi
     }
 }
 
+/** Set inside [NxList], whose rows are half as wide as the page's: their text is a step smaller. */
+private val LocalDense = staticCompositionLocalOf { false }
+
+@Composable
+private fun rowText(d: NxDims): TextUnit = if (LocalDense.current && !d.small) d.minor else d.body
+
 /** A row of a settings card: name, colon, and whatever sets it. */
 @Composable
 internal fun NxRow(d: NxDims, label: String, modifier: Modifier = Modifier, labelWeight: Float = 0.42f, control: @Composable RowScope.() -> Unit) {
     Row(modifier.fillMaxWidth().heightIn(min = d.row), verticalAlignment = Alignment.CenterVertically) {
         Row(Modifier.weight(labelWeight), verticalAlignment = Alignment.CenterVertically) {
-            Text(label, color = Nx.Text, fontSize = d.body, maxLines = 2, lineHeight = d.body * 1.15f, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
+            Text(label, color = Nx.Text, fontSize = rowText(d), maxLines = 2, lineHeight = rowText(d) * 1.15f, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
             Text(":", color = Nx.SilverDim, fontSize = d.body, modifier = Modifier.padding(horizontal = d.inner * 0.35f))
         }
         Row(Modifier.weight(1f - labelWeight), verticalAlignment = Alignment.CenterVertically, content = control)
@@ -243,7 +251,7 @@ internal fun NxRow(d: NxDims, label: String, modifier: Modifier = Modifier, labe
 
 @Composable
 internal fun NxValue(d: NxDims, value: String, color: Color = Nx.Text, modifier: Modifier = Modifier) =
-    Text(value, color = color, fontSize = d.body, maxLines = 2, lineHeight = d.body * 1.15f, overflow = TextOverflow.Ellipsis, modifier = modifier)
+    Text(value, color = color, fontSize = rowText(d), maxLines = 2, lineHeight = rowText(d) * 1.15f, overflow = TextOverflow.Ellipsis, modifier = modifier)
 
 /** Picks one of [options] with an arrow either side. The list goes round, and a pad's left and right step it too. */
 @Composable
@@ -260,7 +268,7 @@ internal fun NxStepper(d: NxDims, id: String, label: String, options: List<Strin
     ) {
         NxArrow(d, "$label: " + tr("sebelumnya", "previous"), false, framed) { step(-1) }
         Text(
-            options.getOrElse(index) { "—" }, color = Nx.Text, fontSize = if (framed) d.body else d.minor, maxLines = 1, textAlign = TextAlign.Center,
+            options.getOrElse(index) { "—" }, color = Nx.Text, fontSize = rowText(d), maxLines = 1, textAlign = TextAlign.Center,
             overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f),
         )
         NxArrow(d, "$label: " + tr("berikutnya", "next"), true, framed) { step(1) }
@@ -349,8 +357,7 @@ internal fun NxList(d: NxDims, modifier: Modifier = Modifier, lit: Boolean = fal
             .background(if (lit) Brush.verticalGradient(listOf(Color(0x66801420), Color(0x40401018))) else Brush.verticalGradient(listOf(Color(0x40253046), Color(0x30151B2A))))
             .border(if (lit) 1.5.dp else 1.dp, if (lit) Nx.RedSoft.copy(alpha = 0.8f) else Nx.SilverDim.copy(alpha = 0.4f), shape)
             .padding(horizontal = d.inner * 0.8f, vertical = d.inner * 0.35f),
-        content = content,
-    )
+    ) { CompositionLocalProvider(LocalDense provides true) { content() } }
 }
 
 @Composable

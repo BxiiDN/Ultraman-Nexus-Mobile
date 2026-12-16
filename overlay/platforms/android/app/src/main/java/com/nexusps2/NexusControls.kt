@@ -168,7 +168,7 @@ fun NexusControlsPage() = NexusShell(NxPage.Controls) { d ->
                     }
                     NxDivider()
                     NxRow(d, tr("Perangkat", "Device")) {
-                        NxValue(d, if (pads.isEmpty()) tr("Layar sentuh, belum ada gamepad", "Touch screen, no gamepad yet") else pads.joinToString() + tr(" (Siap)", " (ready)"))
+                        NxValue(d, if (pads.isEmpty()) tr("Layar sentuh", "Touch screen") else pads.joinToString() + tr(" (Siap)", " (ready)"))
                     }
                     NxDivider()
                     NxRow(d, tr("Getaran / Haptic", "Rumble / haptics")) {
@@ -218,7 +218,7 @@ fun NexusControlsPage() = NexusShell(NxPage.Controls) { d ->
 
 @Composable
 private fun Percent(d: NxDims, id: String, label: String, value: Int, range: IntRange, step: Int, onChange: (Int) -> Unit) {
-    NxRow(d, label) {
+    NxRow(d, label, labelWeight = if (d.small) 0.42f else 0.47f) {
         NxValue(d, "$value%", modifier = Modifier.width((d.body.value * 3f).dp))
         NxSlider(d, id, label, value, range, step, Modifier.weight(1f), onChange)
     }
