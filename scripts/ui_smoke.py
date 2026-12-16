@@ -44,20 +44,29 @@ def nodes():
 def find(pattern, timeout=40):
     end = time.time() + timeout
     while time.time() < end:
-        for n in nodes():
-            if re.search(pattern, n.get("text", "") or n.get("content-desc", "")):
+        seen = nodes()
+        # The emulator's own system apps stall on a slow runner. Their dialog is not part of the test.
+        stalled = any("isn't responding" in n.get("text", "") for n in seen)
+        for n in seen:
+            if stalled and n.get("text") == "Wait":
+                press(n)
+            elif not stalled and re.search(pattern, n.get("text", "") or n.get("content-desc", "")):
                 return n
         time.sleep(1)
     return None
+
+
+def press(n):
+    x1, y1, x2, y2 = map(int, re.findall(r"\d+", n["bounds"]))
+    adb("shell", "input", "tap", str((x1 + x2) // 2), str((y1 + y2) // 2))
+    time.sleep(2)
 
 
 def tap(pattern, timeout=40):
     n = find(pattern, timeout)
     if n is None:
         return False
-    x1, y1, x2, y2 = map(int, re.findall(r"\d+", n["bounds"]))
-    adb("shell", "input", "tap", str((x1 + x2) // 2), str((y1 + y2) // 2))
-    time.sleep(2)
+    press(n)
     return True
 
 
@@ -79,6 +88,12 @@ def alive():
 
 def run():
     print("ABIs:", adb("shell", "getprop", "ro.product.cpu.abilist").strip())
+    adb("shell", "settings", "put", "global", "hide_error_dialogs", "1", check=False)
+    for _ in range(60):  # shared storage comes up some time after the boot is reported complete
+        if "ready" in adb("shell", "mkdir -p /sdcard/Download && touch /sdcard/Download/.t && rm /sdcard/Download/.t && echo ready", check=False):
+            break
+        time.sleep(3)
+    time.sleep(30)
     adb("push", str(ISO), "/sdcard/Download/" + ISO.name)
     adb("shell", "settings", "put", "secure", "immersive_mode_confirmations", "confirmed", check=False)
     out = adb("install", "-g", APK, check=False)
