@@ -128,7 +128,9 @@ def run():
     shot("06-iso-read")
     check("Title comes from the game database", find(r"^(ウルトラマンネクサス|Ultraman Nexus)$", 10))
     tap(r"^Kembali$")
-    check("Main page shows the ISO", find(r"SLPS-20420", 30))
+    # The name, with the serial after it only where the layout has no room for a description. The size
+    # is the test disc's own, so it shows that the facts on this page are read and not written in.
+    check("Main page shows the ISO", find(r"^MULAI PERMAINAN", 30) and find(r"^Ultraman Nexus(  \(SLPS-20420\))?$", 30) and find(r"^3 MB$", 30))
     check("Location is read from the device", find(r"/Download/|pengelola file", 15))
     shot("07-launcher-with-iso")
     check("Play without a BIOS asks for one", tap(r"^MULAI PERMAINAN") and find(r"BIOS PS2 belum diatur", 15))
