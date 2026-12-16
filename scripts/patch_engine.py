@@ -177,5 +177,12 @@ text = manifest.read_text(encoding="utf-8")
 text, n = re.subn(r'        <activity\s+android:name="com\.discord\.socialsdk\.AuthenticationActivity".*?</activity>\n', "", text, flags=re.S)
 if n != 1:
     sys.exit("AndroidManifest.xml: the Discord activity was not found")
+# Three activities offer to open the same files, so "Open with" listed the app three times.
+for name in (r'activity\s+android:name="\.Main"', r'activity-alias\s+android:name="\.MainActivity"'):
+    tag = name.split("\\")[0]
+    m = re.search(rf"        <{name}.*?</{tag}>\n", text, flags=re.S)
+    if not m:
+        sys.exit(f"AndroidManifest.xml: not found: {name}")
+    text = text[:m.start()] + re.sub(r"\s*<intent-filter>.*?</intent-filter>", "", m.group(0), flags=re.S) + text[m.end():]
 manifest.write_text(text, encoding="utf-8")
 print("patched AndroidManifest.xml")

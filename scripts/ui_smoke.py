@@ -116,10 +116,13 @@ def run():
     tap(r"^Pilih file ISO$")
     time.sleep(4)
     shot("05-file-picker")
-    stem = re.escape(ISO.name)
+    # Whole names only: the picker also has a "Preview the file ..." button on each file.
+    stem = "^" + re.escape(ISO.name) + "$"
     if not tap(stem, 8):
-        adb("shell", "input", "tap", "60", "110")  # the picker's roots button
+        tap(r"^Show roots$", 10)
+        shot("05b-roots")
         tap(r"^Downloads?$", 10)
+        shot("05c-downloads")
         tap(stem, 15)
     check("ISO picked in Android's file picker", find(r"SLPS-20420", 60))
     shot("06-iso-read")
@@ -151,7 +154,8 @@ def run():
         key("KEYCODE_BACK")
 
     find(r"^MULAI PERMAINAN", 20)
-    key("KEYCODE_DPAD_DOWN", "KEYCODE_DPAD_DOWN")
+    # The first press only takes Android out of touch mode, the second lands on the first row.
+    key(*["KEYCODE_DPAD_DOWN"] * 4)
     shot("14-dpad")
     key("KEYCODE_DPAD_CENTER")
     check("A D-pad opens a page", not find(r"^MULAI PERMAINAN", 4))

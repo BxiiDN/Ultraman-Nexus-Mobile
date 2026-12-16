@@ -20,12 +20,12 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.aspectRatio
-import androidx.compose.foundation.layout.displayCutoutPadding
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
@@ -71,7 +71,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 
 /** What stands between the player and the game. Checked before the core is started. */
-private enum class Blocker { NoGame, NoBios, Unreachable }
+private enum class Blocker { NoGame, NoBios, Unreachable, OldGpu }
 
 private class NavEntry(val id: String, val icon: Int, val label: String, val onClick: () -> Unit)
 
@@ -100,6 +100,7 @@ fun NexusLauncher() {
             game == null -> blocker = Blocker.NoGame
             NexusStore.biosFile() == null -> blocker = Blocker.NoBios
             status != null && !status.reachable -> blocker = Blocker.Unreachable
+            emuState == EmuState.RENDER_UNSUPPORTED -> blocker = Blocker.OldGpu
             fromState && newest != null -> NexusStore.resume(context, game, newest)
             else -> NexusStore.play(context, game)
         }
@@ -140,7 +141,7 @@ fun NexusLauncher() {
 
             if (portrait) {
                 Column(
-                    Modifier.fillMaxSize().displayCutoutPadding().verticalScroll(rememberScrollState()).padding(20.dp),
+                    Modifier.fillMaxSize().safeDrawingPadding().verticalScroll(rememberScrollState()).padding(20.dp),
                     verticalArrangement = Arrangement.spacedBy(16.dp),
                 ) {
                     Spacer(Modifier.height(viewH * 0.26f))
@@ -157,7 +158,7 @@ fun NexusLauncher() {
                 val gap = if (compact) 14.dp else unit * 40f
                 val navText = if (compact) 13.sp else (unit.value * 23f).coerceIn(15f, 24f).sp
                 val infoText = if (compact) 12.sp else (unit.value * 21f).coerceIn(14f, 22f).sp
-                Box(Modifier.fillMaxSize().displayCutoutPadding()) {
+                Box(Modifier.fillMaxSize().safeDrawingPadding()) {
                     TopBar(Modifier.fillMaxWidth().height(viewH * 0.1f), compact)
                     Row(Modifier.fillMaxSize().padding(top = viewH * (if (compact) 0.125f else 0.18f), bottom = viewH * (if (compact) 0.085f else 0.09f))) {
                         Column(Modifier.width(navW).fillMaxHeight()) {
@@ -226,6 +227,13 @@ fun NexusLauncher() {
                 onConfirm = { close(); UiNavigator.navigate(AppRoute.NexusIso) },
                 onDismiss = close,
                 idPrefix = "nexus-unreachable",
+            )
+            Blocker.OldGpu -> NotifyOverlay(
+                title = tr("GPU tidak didukung", "This GPU is not supported"),
+                message = tr("Runtime PS2 butuh OpenGL ES 3.1 atau lebih baru. Perangkat ini melaporkan versi yang lebih lama.",
+                    "The PS2 runtime needs OpenGL ES 3.1 or newer. This device reports an older version."),
+                onDismiss = close,
+                idPrefix = "nexus-old-gpu",
             )
         }
     }
@@ -367,7 +375,10 @@ private fun GameInfoBlock(title: String?, bios: String?, coverHeight: Dp, text: 
         }
         Spacer(Modifier.width(coverHeight * 0.1f))
         Column(
-            Modifier.weight(1f).clip(CutCornerShape(topEnd = 12.dp)).background(Color(0x99030409)).padding(horizontal = 8.dp, vertical = 4.dp),
+            Modifier.weight(1f)
+                // Fades out to the right, so the panel has no edge where it meets the art.
+                .background(Brush.horizontalGradient(0f to Color(0x00030409), 0.12f to Color(0x99030409), 0.6f to Color(0x80030409), 1f to Color(0x00030409)))
+                .padding(horizontal = 8.dp, vertical = 4.dp),
             verticalArrangement = Arrangement.spacedBy(if (describe) 8.dp else 3.dp),
         ) {
             InfoRow(R.drawable.ic_nx_pad, tr("Game", "Game"), when {
