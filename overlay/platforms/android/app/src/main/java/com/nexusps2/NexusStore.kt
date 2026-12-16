@@ -46,7 +46,14 @@ data class GameStatus(
     val memoryCardSaves: Int,
     val stateSaves: Int,
     val newestState: SaveEntry?,
+    /** Every live save state of this game: the numbered slots and the autosaves. */
+    val states: List<SaveEntry>,
+    /** What the image's own header says it is, read from the file. */
+    val image: DiscImageKind,
 )
+
+/** What stands between the player and the game. Checked before the core is started. */
+enum class Blocker { NoGame, NoBios, Unreachable, OldGpu }
 
 data class CopyProgress(val name: String, val copied: Long, val total: Long)
 
@@ -69,6 +76,7 @@ object NexusStore {
     /** Why the last boot did not start, from the core. Shown on the launcher, which is where a failed boot lands. */
     val bootFailure = mutableStateOf<String?>(null)
     val exitRequested = mutableStateOf(false)
+    val blocker = mutableStateOf<Blocker?>(null)
 
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
     private var scanJob: Job? = null
@@ -226,6 +234,8 @@ object NexusStore {
         refresh(context)
     }
 
+    fun refresh() { MainActivityRuntime.instance?.let { refresh(it.applicationContext) } }
+
     fun refresh(context: Context) {
         if (scanJob?.isActive == true) {
             scanAgain = true
@@ -289,9 +299,21 @@ object NexusStore {
         val document = if (file == null) runCatching { DocumentFile.fromSingleUri(context, uri) }.getOrNull() else null
         val size = file?.length()?.takeIf { it > 0 }
             ?: runCatching { document?.length() }.getOrNull()?.takeIf { it > 0 }
-        val reachable = file?.canRead() ?: runCatching {
-            context.contentResolver.openFileDescriptor(uri, "r")?.use { true } == true
-        }.getOrDefault(false)
+        val image = runCatching {
+            val descriptor = if (file != null) ParcelFileDescriptor.open(file, ParcelFileDescriptor.MODE_READ_ONLY)
+            else context.contentResolver.openFileDescriptor(uri, "r")
+            descriptor?.use { open ->
+                java.io.FileInputStream(open.fileDescriptor).use { stream ->
+                    val channel = stream.channel
+                    NexusLogic.discImageKind { at, length ->
+                        val buffer = java.nio.ByteBuffer.allocate(length)
+                        while (buffer.hasRemaining() && channel.read(buffer, at + buffer.position()) > 0) Unit
+                        buffer.array().copyOf(buffer.position())
+                    }
+                }
+            }
+        }.getOrNull()
+        val reachable = image != null
         val location = when {
             file != null && ownCopy(context, uri) != null -> tr("Penyimpanan aplikasi", "App storage")
             file != null -> NexusLogic.folderOfPath(file.path)
@@ -312,6 +334,8 @@ object NexusStore {
             memoryCardSaves = if (serial == null) 0 else countCardSaves(context, serial),
             stateSaves = states.size,
             newestState = states.maxByOrNull { it.modified },
+            states = states,
+            image = image ?: DiscImageKind.Unknown,
         )
     }
 
@@ -335,6 +359,27 @@ object NexusStore {
     }.getOrNull()
 
     // ---- Starting the game -----------------------------------------------------------------
+
+    /**
+     * The Play and Load buttons of every page: says what is missing, or starts the main game, from
+     * [entry] when one is given.
+     */
+    fun start(context: Context, entry: SaveEntry? = null) {
+        val game = primary.value
+        blocker.value = when {
+            game == null -> Blocker.NoGame
+            biosFile() == null -> Blocker.NoBios
+            status.value?.reachable == false -> Blocker.Unreachable
+            MainActivityRuntime.eState.value == com.armsx2.EmuState.RENDER_UNSUPPORTED -> Blocker.OldGpu
+            else -> null
+        }
+        if (blocker.value != null || game == null) return
+        if (entry != null) resume(context, game, entry) else play(context, game)
+    }
+
+    /** Whether [game] is the one played last. */
+    fun isLastPlayed(context: Context, game: GameInfo): Boolean =
+        GameLibraryRepository(context.applicationContext).recentGames(games.value).firstOrNull()?.uri == game.uri
 
     private fun markPlayed(context: Context, game: GameInfo) =
         GameLibraryRepository(context.applicationContext).markPlayed(game)
@@ -362,7 +407,7 @@ object NexusStore {
         }
     }
 
-    private fun toast(context: Context, text: String) {
+    internal fun toast(context: Context, text: String) {
         MainActivityRuntime.instance?.runOnUiThread {
             Toast.makeText(context.applicationContext, text, Toast.LENGTH_LONG).show()
         }

@@ -41,24 +41,29 @@ def cut(path, start, end):
 
 
 # ---- The launcher in place of the library ------------------------------------------------------
+PAGES = ("NexusGraphics", "NexusIso", "NexusSaves", "NexusControls", "NexusInfo")
+ALL_PAGES = ", ".join(f"AppRoute.{page}" for page in PAGES)
+
 edit(J + "navigation/AppRoute.kt",
      ("    data object Home : AppRoute\n",
-      "    data object Home : AppRoute\n"
-      "    data object NexusIso : AppRoute\n"
-      "    data object NexusSaves : AppRoute\n"
-      "    data object NexusInfo : AppRoute\n"),
+      "    data object Home : AppRoute\n" + "".join(f"    data object {page} : AppRoute\n" for page in PAGES)),
+     # One of the engine's own pages goes back to the launcher page it was opened from.
+     ("    fun navigate(destination: AppRoute) {\n",
+      "    private fun isLauncher(page: AppRoute) = when (page) {\n"
+      f"        AppRoute.Home, {ALL_PAGES} -> true\n        else -> false\n    }}\n\n"
+      "    private var origin: AppRoute = AppRoute.Home\n\n"
+      "    fun leave() {\n        route.value = if (isLauncher(route.value)) AppRoute.Home else origin\n    }\n\n"
+      "    fun navigate(destination: AppRoute) {\n"
+      "        if (isLauncher(route.value)) origin = route.value\n"),
      # Back on the launcher asks to leave; there is no drawer here.
      ("        drawerOpen.value = true\n        return true\n    }\n}",
       "        com.nexusps2.NexusStore.exitRequested.value = true\n        return true\n    }\n}"),
-     # Pages opened from one of the launcher's own pages go back to it.
      ("            else -> {\n                route.value = AppRoute.Home\n                return true\n            }",
-      "            is AppRoute.MemoryCardManager, is AppRoute.SaveManager -> {\n"
-      "                route.value = AppRoute.NexusSaves\n                return true\n            }\n"
-      "            else -> {\n                route.value = AppRoute.Home\n                return true\n            }"),
+      "            else -> {\n                leave()\n                return true\n            }"),
      ("            AppRoute.About -> {\n                route.value = AppRoute.Settings(SettingsCategory.General)",
-      "            AppRoute.About -> {\n                route.value = AppRoute.NexusInfo"),
-     ("if (current.returnToArcade) AppRoute.Arcade else AppRoute.Home",
-      "if (current.returnToArcade) AppRoute.Arcade else AppRoute.NexusIso"))
+      "            AppRoute.About -> {\n                leave()"),
+     ("route.value = if (current.returnToArcade) AppRoute.Arcade else AppRoute.Home",
+      "if (current.returnToArcade) route.value = AppRoute.Arcade else leave()"))
 
 edit(J + "navigation/AppNavigation.kt",
      ("                AppRoute.Home -> HomeScreen(\n"
@@ -66,25 +71,16 @@ edit(J + "navigation/AppNavigation.kt",
       "                    onOpenGameSettings = { UiNavigator.navigate(AppRoute.Settings(game = it)) },\n"
       "                )\n",
       "                AppRoute.Home -> com.nexusps2.NexusLauncher()\n"
-      "                AppRoute.NexusIso -> com.nexusps2.NexusIsoPage(onBack = UiNavigator::home)\n"
-      "                AppRoute.NexusSaves -> com.nexusps2.NexusSavesPage(onBack = UiNavigator::home)\n"
-      "                AppRoute.NexusInfo -> com.nexusps2.NexusInfoPage(onBack = UiNavigator::home)\n"),
+      + "".join(f"                AppRoute.{page} -> com.nexusps2.{page}Page()\n" for page in PAGES)),
      ("import com.armsx2.ui.home.HomeScreen\n", ""),
-     ("onBack = if (destination.returnToArcade) ({ UiNavigator.navigate(AppRoute.Arcade) }) else UiNavigator::home,",
-      "onBack = { UiNavigator.back() },"),
-     ("MemoryCardScreen(onBack = UiNavigator::home,", "MemoryCardScreen(onBack = { UiNavigator.back() },"),
-     ("SaveManagerScreen(onBack = UiNavigator::home,", "SaveManagerScreen(onBack = { UiNavigator.back() },"),
-     ("AppRoute.About -> AboutScreen(onBack = UiNavigator::home)",
-      "AppRoute.About -> AboutScreen(onBack = { UiNavigator.back() })"))
+     ("UiNavigator::home", "UiNavigator::leave", 13))
 
 # Two lists of every page there is. Neither is reached from the launcher.
 edit(J + "navigation/NavigationDrawer.kt",
      ("    AppRoute.Home -> current is AppRoute.Home\n",
-      "    AppRoute.Home -> current is AppRoute.Home\n"
-      "    AppRoute.NexusIso, AppRoute.NexusSaves, AppRoute.NexusInfo -> current == target\n"))
+      f"    AppRoute.Home -> current is AppRoute.Home\n    {ALL_PAGES} -> current == target\n"))
 edit(J + "ui/ps2/Ps2Screen.kt",
-     ("            AppRoute.Home -> {}\n",
-      "            AppRoute.Home, AppRoute.NexusIso, AppRoute.NexusSaves, AppRoute.NexusInfo -> {}\n"))
+     ("            AppRoute.Home -> {}\n", f"            AppRoute.Home, {ALL_PAGES} -> {{}}\n"))
 
 edit(J + "data/library/GameLibraryRepository.kt",
      ("        // The discs a playlist lists are reached through it.\n        collected.keys.removeAll(",

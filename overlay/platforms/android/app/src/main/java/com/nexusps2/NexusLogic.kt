@@ -55,7 +55,45 @@ object NexusLogic {
     fun safeFileName(name: String): String =
         name.replace(Regex("[\\\\/:*?\"<>|\\x00-\\x1f]"), "_").trim().trimStart('.').ifBlank { "game.iso" }
 
+    /** [value] on the nearest step of [range]. */
+    fun snap(value: Float, range: IntRange, step: Int): Int =
+        (range.first + Math.round((value - range.first) / step) * step).coerceIn(range)
+
+    /** A memory card image's space for saves in KB: file cards carry 16 bytes of ECC with every 512. */
+    fun cardCapacityKb(fileBytes: Long): Long =
+        (if (fileBytes % 528L == 0L) fileBytes / 528L * 512L else fileBytes) / 1024L
+
+    fun megabytes(kb: Long): String = String.format(java.util.Locale.US, "%.2f MB", kb / 1024.0)
+
+    /** The new size of a touch button when the scale of its layout goes from [from] to [to] percent. */
+    fun rescale(sizeDp: Float, from: Int, to: Int): Float = (sizeDp * to / from.coerceAtLeast(1)).coerceIn(28f, 220f)
+
+    /**
+     * What kind of disc image a file is, by its contents. [read] gives up to so many bytes at an
+     * offset. An uncompressed image has the ISO 9660 descriptor in sector 16, 2048 bytes a sector or
+     * raw at 2352; a compressed one only its container's own mark.
+     */
+    fun discImageKind(read: (Long, Int) -> ByteArray): DiscImageKind {
+        fun at(offset: Long, text: String) = read(offset, text.length).decodeToString() == text
+        val head = read(0, 8)
+        return when {
+            at(16L * 2048 + 1, "CD001") -> DiscImageKind.Iso
+            at(16L * 2352 + 16 + 1, "CD001") || at(16L * 2352 + 24 + 1, "CD001") -> DiscImageKind.RawIso
+            head.decodeToString() == "MComprHD" -> DiscImageKind.Chd
+            head.size >= 4 && head.decodeToString(0, 4) == "CISO" -> DiscImageKind.Cso
+            head.size >= 4 && head.decodeToString(0, 4) == "ZISO" -> DiscImageKind.Zso
+            head.size >= 2 && head[0] == 0x1f.toByte() && head[1] == 0x8b.toByte() -> DiscImageKind.Gzip
+            else -> DiscImageKind.Unknown
+        }
+    }
+
     /** The packed version PackageManager reports for android.hardware.vulkan.version. */
     fun vulkanVersion(packed: Int): String? =
         if (packed <= 0) null else "${packed ushr 22}.${(packed ushr 12) and 0x3ff}.${packed and 0xfff}"
+}
+
+enum class DiscImageKind(val label: String) {
+    Iso("ISO-9660"), RawIso("ISO-9660, raw"), Chd("CHD"), Cso("CSO"), Zso("ZSO"), Gzip("GZIP"), Unknown("");
+
+    val compressed: Boolean get() = this == Chd || this == Cso || this == Zso || this == Gzip
 }
