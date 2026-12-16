@@ -116,6 +116,11 @@ edit(J + "runtime/MainActivityRuntime.kt",
      # Drivers are offered in Settings, not by a prompt over the launcher.
      ("                    com.armsx2.DriverUpdateOffer.lookOnce(applicationContext)\n",
       "                    com.armsx2.DriverUpdateOffer.settle()\n"),
+     # The launcher is full screen on every device, one whose GPU is too old for the runtime included.
+     ("                setupEditorVisible.value ||\n"
+      "                eState.value == EmuState.RENDER_UNSUPPORTED ||\n"
+      "                eState.value == EmuState.EMULATOR_UNSUPPORTED\n            val themeMode",
+      "                setupEditorVisible.value\n            val themeMode"),
      # Lets the debug APK open on the Android emulator, for the interface test in CI.
      ('return Build.MODEL.startsWith("sdk_")', 'return !BuildConfig.DEBUG && Build.MODEL.startsWith("sdk_")'))
 
@@ -137,6 +142,13 @@ edit(J + "i18n/I18n.kt",
      ("if (saved != null && languages.any { it.code == saved }) saved else SYSTEM_CODE",
       'if (saved != null && languages.any { it.code == saved }) saved else "id"'))
 edit(J + "config/Settings.kt", ("    val orientation: Int = 0,\n", "    val orientation: Int = 1,\n"))
+
+# "Ultraman Nexus" rather than the game database's Japanese title. Still a choice in Settings.
+edit(J + "GameInfo.kt",
+     ('    private const val KEY = "library.englishTitles"\n    val enabled = mutableStateOf(false)\n'
+      '    fun load() { enabled.value = MainActivityRuntime.prefs.getBoolean(KEY, false) }',
+      '    private const val KEY = "library.englishTitles"\n    val enabled = mutableStateOf(true)\n'
+      '    fun load() { enabled.value = MainActivityRuntime.prefs.getBoolean(KEY, true) }'))
 
 # ---- Problem reports go to the engine's developers, who cannot support this app ----------------
 cut(J + "ui/settings/AppTab.kt", "        // Past problem reports: the codes,", "        // Theme picker. NOT a SegmentedRow")

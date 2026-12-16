@@ -126,7 +126,7 @@ def run():
         tap(stem, 15)
     check("ISO picked in Android's file picker", find(r"SLPS-20420", 60))
     shot("06-iso-read")
-    check("Title comes from the game database", find(r"ウルトラマンネクサス|Ultraman Nexus", 10))
+    check("Title comes from the game database", find(r"^(ウルトラマンネクサス|Ultraman Nexus)$", 10))
     tap(r"^Kembali$")
     check("Main page shows the ISO", find(r"SLPS-20420", 30))
     check("Location is read from the device", find(r"/Download/|pengelola file", 15))
