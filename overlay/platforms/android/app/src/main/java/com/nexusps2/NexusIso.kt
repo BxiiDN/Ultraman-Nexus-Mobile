@@ -58,7 +58,7 @@ fun NexusIsoPage() = NexusShell(NxPage.Iso) { d ->
         },
     ) {
         Column(verticalArrangement = Arrangement.spacedBy(d.inner)) {
-            if (main != null) MainGame(d, main) { removing = main }
+            if (main != null) MainGame(d, main)
 
             Row(
                 Modifier.fillMaxWidth()
@@ -132,6 +132,7 @@ fun NexusIsoPage() = NexusShell(NxPage.Iso) { d ->
             NxButtons(d) {
                 NxButton(d, "nexus.iso.copy", tr("Impor (salin) ke aplikasi", "Import (copy) into the app"), NxLook.Quiet) { copyIso.launch(any) }
                 NxButton(d, "nexus.iso.rescan", if (NexusStore.scanning.value) tr("Memindai…", "Scanning…") else tr("Pindai ulang", "Scan again"), NxLook.Quiet) { NexusStore.refresh(context) }
+                if (main != null && NexusStore.isPicked(main)) NxButton(d, "nexus.iso.remove.main", tr("Hapus dari daftar", "Remove from the list"), NxLook.Quiet) { removing = main }
             }
         }
     }
@@ -150,7 +151,7 @@ fun NexusIsoPage() = NexusShell(NxPage.Iso) { d ->
 }
 
 @Composable
-private fun MainGame(d: NxDims, game: GameInfo, onRemove: () -> Unit) {
+private fun MainGame(d: NxDims, game: GameInfo) {
     val context = LocalContext.current
     val status = NexusStore.status.value
     val played = remember(game.uri, NexusStore.games.value) { NexusStore.isLastPlayed(context, game) }
@@ -189,7 +190,6 @@ private fun MainGame(d: NxDims, game: GameInfo, onRemove: () -> Unit) {
                         Spacer(Modifier.width(6.dp))
                     }
                 }
-                if (NexusStore.isPicked(game)) NxButton(d, "nexus.iso.remove.main", tr("Hapus dari daftar", "Remove from the list"), NxLook.Quiet, onClick = onRemove)
             }
         }
     }

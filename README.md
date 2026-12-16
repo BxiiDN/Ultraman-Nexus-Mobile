@@ -17,9 +17,9 @@ Proyek ini tidak menyediakan BIOS atau game, dan tidak membantu mencarinya.
 ## Cara pakai
 
 1. Pasang APK dari halaman [Releases](../../releases), atau dari artifact di tab [Actions](../../actions).
-2. Buka **Kelola ISO & BIOS**, lalu pilih file ISO.
-3. Di halaman yang sama, pilih **Atur BIOS** dan impor file BIOS.
-4. Kembali ke menu utama, lalu tekan **MULAI PERMAINAN**.
+2. Buka **Kelola ISO**, lalu tekan **Pilih File ISO**.
+3. Buka **Informasi**, lalu tekan **Pilih File BIOS**.
+4. Buka **Main Menu**, lalu tekan **MULAI PERMAINAN**.
 
 **LANJUTKAN** muncul jika game sudah punya save state, dan memuat yang terbaru.
 
@@ -33,6 +33,8 @@ Proyek ini tidak menyediakan BIOS atau game, dan tidak membantu mencarinya.
 | Save | Banyak memory card, impor/ekspor, cadangan, save state, simpan otomatis |
 | Kontrol | Tombol layar yang bisa diatur, gamepad Bluetooth dan USB, pemetaan tombol |
 | Performa | Overlay FPS, frame time, CPU, GPU, kecepatan emulasi, resolusi, dan suhu |
+
+Pengaturan yang paling sering dipakai ada di halaman launcher. Sisanya ada di **Lanjutan & driver** dan **Mapping Tombol**.
 
 Pilihan yang diminta tetapi tidak ada di runtime (misalnya MSAA dan ambient occlusion) tidak ditampilkan. Alasannya ada di [EMULATION_STATUS.md](EMULATION_STATUS.md).
 

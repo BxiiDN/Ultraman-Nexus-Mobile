@@ -175,7 +175,7 @@ def run():
     shot("11-saves")
     check("A memory card is made", tap(r"Buat Memory Card$") and find(r"^Pasang Nexus01.ps2", 20))
     shot("11b-card-made")
-    check("It goes into slot 1", tap(r"^Slot 1$") and find(r"^Slot 1: Nexus01.ps2$", 15) and find(r"/ 8.00 MB", 10))
+    check("It goes into slot 1", tap(r"^Slot 1$") and find(r"^Slot 1: Nexus01.ps2$", 15) and find(r"^8.00 MB", 10))
     time.sleep(4)
     shot("11c-card-in-slot")
     check("Deleting it asks first", scroll_to(r"^Hapus$") and tap(r"^Hapus$") and find(r"^Hapus Nexus01.ps2", 10))
@@ -190,7 +190,7 @@ def run():
     backups = [n for n in nodes() if re.search(r"\d{4}, \d\d:\d\d$", n.get("text", ""))]
     if backups:
         press(backups[-1])
-    check("The backup comes back", backups and find(r"/ 8.00 MB", 20))
+    check("The backup comes back", backups and find(r"^8.00 MB", 20))
     time.sleep(4)
     check("Memory card list opens", scroll_to(r"^Semua memory card$") and tap(r"^Semua memory card$") and not find(r"^SAVE DATA$", 3))
     shot("11f-memory-cards")
@@ -216,12 +216,19 @@ def run():
     tap(r"^Main Menu$")
 
     find(r"^MULAI PERMAINAN", 20)
-    # The first press only takes Android out of touch mode, the second lands on the first row.
-    key(*["KEYCODE_DPAD_DOWN"] * 4)
+    # The first press only takes Android out of touch mode, the second lands on the first entry.
+    key(*["KEYCODE_DPAD_DOWN"] * 3)
     shot("14-dpad")
     key("KEYCODE_DPAD_CENTER")
-    check("A D-pad opens a page", not find(r"^MULAI PERMAINAN", 4))
-    shot("15-dpad-opened")
+    check("A D-pad opens a page", find(r"^PENGATURAN GRAFIS$", 10))
+    key("KEYCODE_DPAD_RIGHT")
+    shot("15-dpad-in-page")
+    key("KEYCODE_BACK")
+    find(r"^MULAI PERMAINAN", 15)
+    key("KEYCODE_DPAD_DOWN", "KEYCODE_DPAD_DOWN", "KEYCODE_DPAD_CENTER")
+    check("The menu still follows the D-pad after a page change", find(r"^KELOLA ISO$", 10))
+    key("KEYCODE_DPAD_DOWN", "KEYCODE_DPAD_CENTER")
+    check("And from one page to the next", find(r"^SAVE DATA$", 10))
     key("KEYCODE_BACK")
     find(r"^MULAI PERMAINAN", 15)
     key("KEYCODE_BACK")
@@ -235,7 +242,10 @@ try:
 except Exception as failure:  # the log and screenshots matter most when something breaks
     check("Script ran to the end", False, str(failure)[:300])
 finally:
-    log = adb("logcat", "-d", check=False)
+    try:
+        log = adb("logcat", "-d", check=False)
+    except subprocess.TimeoutExpired:
+        log = ""
     (OUT / "logcat.txt").write_text(log, encoding="utf-8")
     crash = re.findall(r".*(?:FATAL EXCEPTION|Fatal signal|>>> " + re.escape(APP) + r").*", log)
     check("No crash in the log", not crash, crash[0][:200] if crash else "")

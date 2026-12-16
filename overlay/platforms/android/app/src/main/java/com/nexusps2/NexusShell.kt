@@ -5,6 +5,7 @@ import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -24,6 +25,7 @@ import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -63,6 +65,10 @@ import com.armsx2.navigation.UiNavigator
 import com.armsx2.runtime.MainActivityRuntime
 import com.armsx2.ui.common.ConfirmOverlay
 import com.armsx2.ui.common.NotifyOverlay
+import com.armsx2.ui.common.PadInput
+import com.armsx2.ui.settings.ColumnControllerNav
+import com.armsx2.ui.settings.SettingsControllerNav
+import kotlinx.coroutines.delay
 
 internal enum class NxPage(val icon: Int, val route: AppRoute, val id: String) {
     Home(R.drawable.ic_nx_play, AppRoute.Home, "Main Menu"),
@@ -82,6 +88,12 @@ internal enum class NxPage(val icon: Int, val route: AppRoute, val id: String) {
             Info -> tr("Informasi", "Information")
         }
 }
+
+/**
+ * A menu entry's name for the pad. Each page has its own, because the page being left is taken down
+ * after the next one is up, and would take entries of the same name with it.
+ */
+private fun navId(page: NxPage, entry: NxPage) = "nexus.nav.${page.name}.${entry.name}"
 
 /** Where the art sits on a screen of this size. Drawn sharp behind everything and blurred inside the glass. */
 private class ArtPlace(d: NxDims) {
@@ -105,6 +117,16 @@ internal fun NexusShell(page: NxPage, overlay: @Composable BoxScope.(NxDims) -> 
     LaunchedEffect(ready, folders) { if (ready) NexusStore.load(context) }
     LaunchedEffect(emuState) { if (emuState == EmuState.STOPPED) NexusStore.refreshStatus(context) }
 
+    // Up and Down stay in the menu or in one column of the page, Left and Right step between them.
+    ColumnControllerNav()
+    // Opened with a pad: it starts on this page's own entry in the menu.
+    LaunchedEffect(page) {
+        repeat(20) {
+            if (!PadInput.active.value || SettingsControllerNav.selectById(navId(page, page))) return@LaunchedEffect
+            delay(30)
+        }
+    }
+
     BoxWithConstraints(
         Modifier.fillMaxSize().background(Brush.horizontalGradient(listOf(Color(0xFF020205), Color(0xFF04050B), Color(0xFF080A18)))),
     ) {
@@ -124,7 +146,7 @@ internal fun NexusShell(page: NxPage, overlay: @Composable BoxScope.(NxDims) -> 
                 Column(Modifier.fillMaxSize().padding(top = d.top)) {
                     Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(horizontal = 12.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         NxPage.entries.forEach { entry ->
-                            NxButton(d, "nexus.nav.${entry.name}", entry.label, if (entry == page) NxLook.Red else NxLook.Quiet) { NexusGuard.go(entry.route) }
+                            NxButton(d, navId(page, entry), entry.label, if (entry == page) NxLook.Red else NxLook.Quiet) { NexusGuard.go(entry.route) }
                         }
                     }
                     Box(Modifier.weight(1f).fillMaxWidth().padding(12.dp)) { content(d) }
@@ -234,7 +256,8 @@ private fun Footer(d: NxDims, modifier: Modifier) {
     val size = if (d.small) 10.sp else (d.unit.value * 21f).coerceIn(13f, 22f).sp
     Row(modifier.padding(horizontal = if (d.small) 18.dp else d.u(54f)), verticalAlignment = Alignment.CenterVertically) {
         listOf("✚" to tr("Pilih", "Select"), "✕" to "OK", "○" to tr("Kembali", "Back")).forEach { (key, what) ->
-            Text(key, color = Nx.Silver, fontSize = size, fontWeight = FontWeight.Bold)
+            if (key == "○") Box(Modifier.size((size.value * 0.95f).dp).border(2.dp, Nx.Silver, CircleShape))
+            else Text(key, color = Nx.Silver, fontSize = size, fontWeight = FontWeight.Bold)
             Spacer(Modifier.width(8.dp))
             Text(what, color = Nx.Silver, fontSize = size)
             Spacer(Modifier.width(if (d.small) 16.dp else d.u(40f)))
@@ -248,7 +271,7 @@ private fun Footer(d: NxDims, modifier: Modifier) {
 private fun NavPanel(d: NxDims, page: NxPage, modifier: Modifier) {
     val rowH = if (d.compact) ((d.h * 0.76f) / 6f).coerceIn(36.dp, 52.dp) else d.u(75f).coerceIn(48.dp, 92.dp)
     val edge = if (d.compact) 2.dp else d.u(28f)
-    val padOnMenu = NxPage.entries.any { it != page && nexusSelected("nexus.nav.${it.name}") }
+    val padOnMenu = NxPage.entries.any { it != page && nexusSelected(navId(page, it)) }
     Column(
         modifier.drawBehind {
             val w = size.width * 0.985f
@@ -268,14 +291,14 @@ private fun NavPanel(d: NxDims, page: NxPage, modifier: Modifier) {
         NxPage.entries.forEachIndexed { index, entry ->
             if (index > 0) NxDivider(Modifier.padding(start = d.inner, end = d.inner * 1.3f))
             // The page that is open carries the light; a pad moves it along the menu.
-            val lit = nexusSelected("nexus.nav.${entry.name}") || (entry == page && !padOnMenu)
-            NavRow(d, entry, lit, entry == page, rowH)
+            val lit = nexusSelected(navId(page, entry)) || (entry == page && !padOnMenu)
+            NavRow(d, page, entry, lit, rowH)
         }
     }
 }
 
 @Composable
-private fun NavRow(d: NxDims, entry: NxPage, lit: Boolean, open: Boolean, height: Dp) {
+private fun NavRow(d: NxDims, page: NxPage, entry: NxPage, lit: Boolean, height: Dp) {
     val glow by animateFloatAsState(if (lit) 1f else 0f, tween(180), label = "nav-glow")
     Row(
         Modifier.fillMaxWidth().height(height)
@@ -292,14 +315,14 @@ private fun NavRow(d: NxDims, entry: NxPage, lit: Boolean, open: Boolean, height
                 drawPath(shape, Nx.RedBright.copy(alpha = glow), style = Stroke(1.5.dp.toPx()))
                 drawPath(Path().apply { moveTo(0f, c * 1.2f); lineTo(c, 0f); lineTo(c * 0.72f, h); lineTo(0f, h); close() }, Color.White.copy(alpha = 0.16f * glow))
             }
-            .nexusButton("nexus.nav.${entry.name}") { if (!open) NexusGuard.go(entry.route) else if (entry == NxPage.Home) NexusStore.refresh() }
-            .padding(start = if (d.compact) 16.dp else d.u(50f), end = 8.dp),
+            .nexusButton(navId(page, entry)) { if (entry != page) NexusGuard.go(entry.route) else if (entry == NxPage.Home) NexusStore.refresh() }
+            .padding(start = if (d.compact) 16.dp else d.u(40f), end = 8.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        NexusIcon(entry.icon, if (lit) Color.White else Nx.Silver, Modifier.size(if (d.compact) 20.dp else d.u(44f)))
-        Spacer(Modifier.width(if (d.compact) 12.dp else d.u(27f)))
+        NexusIcon(entry.icon, if (lit) Color.White else Nx.Silver, Modifier.size(if (d.compact) 20.dp else d.u(40f)))
+        Spacer(Modifier.width(if (d.compact) 12.dp else d.u(22f)))
         Text(
-            entry.label, color = if (lit) Color.White else Nx.Silver, fontSize = if (d.compact) 13.sp else (d.unit.value * 23f).coerceIn(15f, 26f).sp,
+            entry.label, color = if (lit) Color.White else Nx.Silver, fontSize = if (d.compact) 13.sp else (d.unit.value * 21f).coerceIn(14f, 25f).sp,
             maxLines = 1, overflow = TextOverflow.Ellipsis, fontWeight = if (lit) FontWeight.SemiBold else FontWeight.Normal,
         )
     }
@@ -329,7 +352,7 @@ internal fun NexusGlass(
                         blur, dstOffset = IntOffset((place.x.toPx() - at.x).toInt(), (place.y.toPx() - at.y).toInt()),
                         dstSize = IntSize(place.wide.roundToPx(), place.high.roundToPx()),
                     )
-                    drawRect(Brush.verticalGradient(listOf(Color(0xB80D111E), Color(0xC20A0D18), Color(0xB0090C16))))
+                    drawRect(Brush.verticalGradient(listOf(Color(0x8C0D111E), Color(0x990A0D18), Color(0x85090C16))))
                 }
                 drawPath(body, Nx.Silver.copy(alpha = 0.4f), style = Stroke(1.2.dp.toPx()))
                 chromeCorners(cut, metal, d.u(74f).toPx().coerceAtLeast(26.dp.toPx()), d.u(86f).toPx().coerceAtLeast(26.dp.toPx()), lit = true)

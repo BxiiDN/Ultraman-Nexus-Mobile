@@ -60,7 +60,7 @@ private fun readDevice(context: Context, key: String?): DeviceFacts {
         },
         gpu = gl.renderer ?: none,
         driver = CustomDriver.listInstalled(context).firstOrNull { it.id == output.customDriverId }?.name ?: tr("Driver sistem", "System driver"),
-        memory = "${NexusLogic.formatSize(memory.availMem)} / ${NexusLogic.formatSize(memory.totalMem)}",
+        memory = NexusLogic.formatSize(memory.totalMem),
     )
 }
 
@@ -157,8 +157,8 @@ fun NexusInfoPage() = NexusShell(NxPage.Info) { d ->
                 NxCardTitle(d, R.drawable.ic_nx_gpu, tr("TELEMETRI GPU & SISTEM", "GPU & SYSTEM"))
                 NxList(d) {
                     listOf(
-                        "Graphics API" to device?.api, "GPU Renderer" to device?.gpu, "Driver GPU" to device?.driver, "RAM" to device?.memory,
-                        tr("Sistem Android", "Android") to "Android ${Build.VERSION.RELEASE} (${Build.MODEL})",
+                        "Graphics API" to device?.let { "${it.api} • ${it.driver}" }, "GPU Renderer" to device?.gpu,
+                        tr("Sistem Android", "Android") to device?.let { "Android ${Build.VERSION.RELEASE} • RAM ${it.memory}" },
                         tr("Versi Aplikasi", "App version") to "v${BuildConfig.VERSION_NAME} Open Source",
                     ).forEachIndexed { i, (label, value) ->
                         if (i > 0) NxDivider()

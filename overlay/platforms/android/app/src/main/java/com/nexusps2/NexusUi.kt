@@ -14,6 +14,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
+import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.Spacer
@@ -215,14 +216,14 @@ internal fun NxButton(d: NxDims, id: String, label: String, look: NxLook, modifi
                     NxLook.Quiet -> { drawPath(face, Color(0xB3161B2B)); drawPath(rim, Nx.Line, style = Stroke(line)) }
                 }
                 if (selected) drawPath(rim, Color.White, style = Stroke(line * 2f))
-                if (!enabled) drawPath(rim, Color(0x99060810))
+                if (!enabled) drawPath(rim, Color(0xB3060810))
             }
             .then(if (enabled) Modifier.nexusButton(id, onClick = onClick) else Modifier)
             .padding(horizontal = d.control * 0.42f, vertical = d.control * 0.16f),
         contentAlignment = Alignment.Center,
     ) {
         Text(
-            label, color = if (look == NxLook.Silver) Color(0xFF151A28) else Nx.Text, fontSize = d.minor, fontWeight = FontWeight.SemiBold,
+            label, color = if (!enabled) Nx.SilverDim else if (look == NxLook.Silver) Color(0xFF151A28) else Nx.Text, fontSize = d.minor, fontWeight = FontWeight.SemiBold,
             maxLines = 1, overflow = TextOverflow.Ellipsis, textAlign = TextAlign.Center,
         )
     }
@@ -257,18 +258,18 @@ internal fun NxStepper(d: NxDims, id: String, label: String, options: List<Strin
             .controllerFocusable(id, RoundedCornerShape(4.dp), onConfirm = { step(1) }, onLeft = { step(-1) }, onRight = { step(1) }, ring = false),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        NxArrow(d, "$label: " + tr("sebelumnya", "previous"), false) { step(-1) }
+        NxArrow(d, "$label: " + tr("sebelumnya", "previous"), false, framed) { step(-1) }
         Text(
-            options.getOrElse(index) { "—" }, color = Nx.Text, fontSize = d.body, maxLines = 1, textAlign = TextAlign.Center,
+            options.getOrElse(index) { "—" }, color = Nx.Text, fontSize = if (framed) d.body else d.minor, maxLines = 1, textAlign = TextAlign.Center,
             overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f),
         )
-        NxArrow(d, "$label: " + tr("berikutnya", "next"), true) { step(1) }
+        NxArrow(d, "$label: " + tr("berikutnya", "next"), true, framed) { step(1) }
     }
 }
 
 @Composable
-private fun NxArrow(d: NxDims, name: String, right: Boolean, onClick: () -> Unit) {
-    Canvas(Modifier.fillMaxHeight().width(d.control * 0.95f).clickable(onClick = onClick).semantics { contentDescription = name }) {
+private fun NxArrow(d: NxDims, name: String, right: Boolean, wide: Boolean, onClick: () -> Unit) {
+    Canvas(Modifier.fillMaxHeight().width(d.control * (if (wide) 0.95f else 0.75f)).clickable(onClick = onClick).semantics { contentDescription = name }) {
         val r = size.height * 0.2f
         val dir = if (right) 1f else -1f
         val p = Path().apply {
@@ -366,7 +367,7 @@ internal fun NxTag(d: NxDims, text: String, color: Color = Nx.RedSoft) {
 internal fun NxPair(d: NxDims, left: @Composable (Modifier) -> Unit, right: @Composable (Modifier) -> Unit) {
     if (d.portrait) Column(verticalArrangement = Arrangement.spacedBy(d.inner)) {
         left(Modifier.fillMaxWidth()); right(Modifier.fillMaxWidth())
-    } else Row(horizontalArrangement = Arrangement.spacedBy(d.inner * 1.2f)) {
-        left(Modifier.weight(1f)); right(Modifier.weight(1f))
+    } else Row(Modifier.height(IntrinsicSize.Max), horizontalArrangement = Arrangement.spacedBy(d.inner * 1.2f)) {
+        left(Modifier.weight(1f).fillMaxHeight()); right(Modifier.weight(1f).fillMaxHeight())
     }
 }

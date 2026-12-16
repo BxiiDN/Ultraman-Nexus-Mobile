@@ -153,7 +153,7 @@ fun NexusSavesPage() = NexusShell(NxPage.Saves) { d ->
                     NxNote(
                         d, when {
                             !first.exists -> tr("Belum dibuat. Runtime membuatnya saat game pertama kali jalan.", "Not made yet. The runtime makes it when the game first runs.")
-                            used == null -> tr("Belum diformat. Game akan menawarkannya.", "Not formatted yet. The game will offer to.")
+                            used == null -> tr("${NexusLogic.megabytes(first.totalKb)} • belum diformat, game akan menawarkannya", "${NexusLogic.megabytes(first.totalKb)} • not formatted yet, the game will offer to")
                             else -> "${NexusLogic.megabytes(used)} / ${NexusLogic.megabytes(first.totalKb)}   •   " + tr("${NexusStore.status.value?.memoryCardSaves ?: 0} save game ini", "${NexusStore.status.value?.memoryCardSaves ?: 0} saves of this game")
                         }, Modifier.padding(vertical = d.inner * 0.25f),
                     )
@@ -198,7 +198,7 @@ fun NexusSavesPage() = NexusShell(NxPage.Saves) { d ->
                 val status = NexusStore.status.value
                 val newest = status?.newestState
                 Column(verticalArrangement = Arrangement.spacedBy(d.inner * 0.6f)) {
-                    StateRow(d, tr("Terbaru", "Newest") + (newest?.let { " • " + kindOf(it) } ?: ""), newest) {
+                    StateRow(d, if (newest == null) tr("Belum ada save state", "No save states yet") else tr("Terbaru", "Newest") + " • " + kindOf(newest), newest) {
                         NxButton(d, "nexus.state.quick", "Quick Load", NxLook.Red, enabled = newest != null) { newest?.let { NexusStore.start(context, it) } }
                     }
                     val bySlot = status?.states.orEmpty().filter { it.id.kind == SaveKind.Slot }.associateBy { it.id.slot ?: 0 }

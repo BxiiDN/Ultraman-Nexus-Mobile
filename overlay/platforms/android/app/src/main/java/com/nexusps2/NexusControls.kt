@@ -133,6 +133,16 @@ fun NexusControlsPage() = NexusShell(NxPage.Controls) { d ->
     DisposableEffect(Unit) { onDispose { NexusGuard.hold(null) } }
     val presets = (TouchControls.profiles.map { it.name } + COMBAT).distinct()
 
+    val keep = @Composable {
+        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+            Spacer(Modifier.weight(1f))
+            NxButtons(d) {
+                NxButton(d, "nexus.pad.reset", "Reset Default", NxLook.Silver) { draft = Controls() }
+                NxButton(d, "nexus.pad.save", tr("Simpan Pengaturan", "Save settings"), NxLook.Red, enabled = changed, onClick = save)
+            }
+        }
+    }
+
     NexusGlass(
         d, R.drawable.ic_nx_pad, tr("PENGATURAN KONTROL", "CONTROLS"),
         tr("TOUCHSCREEN VIRTUAL PAD & GAMEPAD BLUETOOTH / USB", "ON-SCREEN PAD & BLUETOOTH / USB GAMEPAD"),
@@ -146,12 +156,14 @@ fun NexusControlsPage() = NexusShell(NxPage.Controls) { d ->
             }
             NxButton(d, "nexus.pad.map", tr("Mapping Tombol", "Button mapping"), NxLook.Silver) { NexusGuard.go(AppRoute.Settings(SettingsCategory.Controls, game)) }
         },
+        // On a small screen the cards scroll, and these two stay in view under them.
+        bottom = if (d.small) keep else null,
     ) {
         NxPair(d, left = { modifier ->
             NxCard(d, modifier) {
                 NxCardTitle(d, R.drawable.ic_nx_pad, tr("PERANGKAT & GAMEPAD", "DEVICE & GAMEPAD"))
                 NxList(d) {
-                    NxRow(d, tr("Mode Input", "Input mode")) {
+                    NxRow(d, tr("Mode Input", "Input mode"), labelWeight = 0.32f) {
                         NxStepper(d, "nexus.pad.mode", tr("Mode Input", "Input mode"), listOf("Hybrid (Touch + Pad)", tr("Touch = Pemain 2", "Touch = player 2")), draft.player, framed = false) { draft = draft.copy(player = it) }
                     }
                     NxDivider()
@@ -174,7 +186,7 @@ fun NexusControlsPage() = NexusShell(NxPage.Controls) { d ->
                 NxCardTitle(d, R.drawable.ic_nx_touch, tr("TOMBOL VIRTUAL LAYAR", "ON-SCREEN BUTTONS"))
                 NxList(d) {
                     val choices = TouchControls.visibilityChoices
-                    NxRow(d, "Touch Overlay") {
+                    NxRow(d, "Touch Overlay", labelWeight = 0.38f) {
                         NxStepper(d, "nexus.pad.overlay", "Touch Overlay", choices.map(::visibilityName), choices.indexOf(draft.visibility).coerceAtLeast(0), framed = false) { draft = draft.copy(visibility = choices[it]) }
                     }
                     NxDivider()
@@ -182,7 +194,7 @@ fun NexusControlsPage() = NexusShell(NxPage.Controls) { d ->
                     NxDivider()
                     Percent(d, "nexus.pad.opacity", tr("Opasitas UI", "Opacity"), draft.opacity, 10..100, 5) { draft = draft.copy(opacity = it) }
                     NxDivider()
-                    NxRow(d, "Preset Layout") {
+                    NxRow(d, "Preset Layout", labelWeight = 0.38f) {
                         // Each preset keeps its own button size.
                         NxStepper(d, "nexus.pad.preset", "Preset Layout", presets, presets.indexOf(draft.preset).coerceAtLeast(0), framed = false) { draft = draft.copy(preset = presets[it], scale = scaleOf(presets[it])) }
                     }
@@ -195,13 +207,9 @@ fun NexusControlsPage() = NexusShell(NxPage.Controls) { d ->
                         custom = false
                     }
                 }
-                Spacer(Modifier.height(d.inner * 0.8f))
-                Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                    Spacer(Modifier.weight(1f))
-                    NxButtons(d) {
-                        NxButton(d, "nexus.pad.reset", "Reset Default", NxLook.Silver) { draft = Controls() }
-                        NxButton(d, "nexus.pad.save", tr("Simpan Pengaturan", "Save settings"), NxLook.Red, enabled = changed, onClick = save)
-                    }
+                if (!d.small) {
+                    Spacer(Modifier.height(d.inner * 0.8f))
+                    keep()
                 }
             }
         })

@@ -46,14 +46,14 @@ Log lengkapnya ada di tab Actions: **PS2 runtime tests (ARM64)**, **Android**, d
 | FSR dan penajaman | Ada: FSR 1, SGSR, dan CAS dengan ketajaman yang bisa diatur |
 | Filter tekstur | Ada: Nearest, Forced, PS2, Sprite, trilinear, dan anisotropic 2x-16x |
 | FXAA | Ada |
-| Koreksi warna | Ada: kecerahan, kontras, saturasi, dan gamma |
+| Koreksi warna | Ada: kecerahan, kontras, saturasi, dan gamma. **Warna Vivid** di launcher menyalakannya |
 | V-Sync dan batas FPS | Ada |
 | Post-processing | Ada: filter TV dan shader RetroArch |
 | MSAA 2x/4x | **Tidak ada.** Renderer PCSX2 tidak memakai MSAA. Resolusi internal lebih tinggi memberi hasil serupa |
 | TAA | **Tidak ada.** Butuh vektor gerak, yang tidak dikeluarkan game PS2 |
 | Shadow dan Lighting | **Tidak ada.** Keduanya digambar oleh game, dan emulator tidak bisa membedakannya dari gambar lain |
 | Ambient occlusion dan efek screen-space | **Tidak ada** sebagai pengaturan |
-| Bloom | Hanya lewat shader RetroArch yang menyediakannya |
+| Bloom | Hanya lewat shader RetroArch yang menyediakannya. Karena itu "Bloom & Lighting" di rancangan layar diganti **Warna Vivid** |
 
 ## Pemantau performa
 
@@ -68,5 +68,5 @@ FPS, frame time, CPU, GPU, kecepatan emulasi, resolusi, dan suhu tersedia. Pemak
 ## Cara membantu pengujian
 
 1. Pasang APK dan jalankan game dengan BIOS serta ISO milik Anda.
-2. Jika gagal, buka **Informasi > Simpan log (.zip)**.
+2. Jika gagal, buka **Informasi > Lisensi & Log > Simpan log**.
 3. Buka issue dengan model perangkat, versi Android, renderer yang dipakai, sejauh mana game berjalan, dan file log itu. Jangan lampirkan BIOS atau ISO.
