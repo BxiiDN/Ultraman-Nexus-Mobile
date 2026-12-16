@@ -170,7 +170,7 @@ fun NexusLauncher() {
                             )
                         }
                         Spacer(Modifier.width(gap))
-                        Column(Modifier.width(if (compact) viewW * 0.47f else (viewW * 0.615f - navW - gap).coerceIn(360.dp, unit * 700f)).fillMaxHeight()) {
+                        Column(Modifier.width(if (compact) viewW * 0.47f else (viewW * 0.67f - navW - gap).coerceIn(360.dp, unit * 700f)).fillMaxHeight()) {
                             TitleBlock(Modifier.fillMaxWidth(), if (compact) viewH * 0.19f else unit * 200f, if (compact) 9.sp else (unit.value * 21f).sp)
                             Spacer(Modifier.height(if (compact) 6.dp else unit * 16f))
                             GameInfoBlock(
@@ -382,7 +382,8 @@ private fun GameInfoBlock(title: String?, bios: String?, coverHeight: Dp, text: 
             verticalArrangement = Arrangement.spacedBy(if (describe) 8.dp else 3.dp),
         ) {
             InfoRow(R.drawable.ic_nx_pad, tr("Game", "Game"), when {
-                title != null -> title + (game?.serial?.let { "  ($it)" } ?: "")
+                // The roomier layout has the serial on the ISO page; here the name must fit.
+                title != null -> title + (game?.serial?.takeIf { !describe }?.let { "  ($it)" } ?: "")
                 scanning -> waiting
                 else -> tr("Belum dipilih", "Not chosen")
             }, if (game == null && !scanning) Nx.Warn else Nx.Text, text)
