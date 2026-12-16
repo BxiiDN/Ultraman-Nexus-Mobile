@@ -49,10 +49,10 @@ jobs:
           sudo apt-get update -q && sudo apt-get install -yq ccache
           sdkmanager "ndk;29.0.14206865" "cmake;3.31.6" > /dev/null
           rustup target add aarch64-linux-android
-      - uses: actions/cache@v4
+      - uses: actions/cache/restore@v4
         with:
           path: .ccache
-          key: ccache-${{ matrix.type }}-${{ hashFiles('engine/ENGINE.lock') }}-${{ github.run_id }}
+          key: ccache-${{ matrix.type }}-${{ hashFiles('engine/ENGINE.lock') }}-${{ github.run_id }}-${{ github.run_attempt }}
           restore-keys: |
             ccache-${{ matrix.type }}-${{ hashFiles('engine/ENGINE.lock') }}-
             ccache-${{ matrix.type }}-
@@ -76,6 +76,12 @@ jobs:
             "-Parmsx2.applicationId=$APP_ID" "-Parmsx2.versionName=$VERSION_NAME" \
             "-Parmsx2.versionCode=$((1000 + GITHUB_RUN_NUMBER))" "${EXTRA[@]}"
           ccache -s
+      # Saved also when the build fails, so the next try does not compile the runtime again.
+      - uses: actions/cache/save@v4
+        if: always()
+        with:
+          path: .ccache
+          key: ccache-${{ matrix.type }}-${{ hashFiles('engine/ENGINE.lock') }}-${{ github.run_id }}-${{ github.run_attempt }}
       - name: Check and name the APK
         run: |
           mkdir -p dist

@@ -77,6 +77,15 @@ edit(J + "navigation/AppNavigation.kt",
      ("AppRoute.About -> AboutScreen(onBack = UiNavigator::home)",
       "AppRoute.About -> AboutScreen(onBack = { UiNavigator.back() })"))
 
+# Two lists of every page there is. Neither is reached from the launcher.
+edit(J + "navigation/NavigationDrawer.kt",
+     ("    AppRoute.Home -> current is AppRoute.Home\n",
+      "    AppRoute.Home -> current is AppRoute.Home\n"
+      "    AppRoute.NexusIso, AppRoute.NexusSaves, AppRoute.NexusInfo -> current == target\n"))
+edit(J + "ui/ps2/Ps2Screen.kt",
+     ("            AppRoute.Home -> {}\n",
+      "            AppRoute.Home, AppRoute.NexusIso, AppRoute.NexusSaves, AppRoute.NexusInfo -> {}\n"))
+
 edit(J + "data/library/GameLibraryRepository.kt",
      ("        // The discs a playlist lists are reached through it.\n        collected.keys.removeAll(",
       "        // Single files the player picked, outside any folder (Ultraman Nexus PS2 launcher).\n"
