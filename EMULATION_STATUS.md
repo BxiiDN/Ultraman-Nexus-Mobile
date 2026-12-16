@@ -21,15 +21,15 @@ Diperbarui 16 Desember 2026.
 | 1 | APK dapat dipasang | Lulus | Emulator Android 14, ukuran tablet dan ponsel |
 | 2 | ISO dapat dipilih | Lulus | Pemilih file Android |
 | 3 | ISO dapat dibaca | Lulus | Disc uji buatan sendiri, bukan game. Serial, judul, ukuran, dan lokasi terbaca |
-| 4 | BIOS dapat dikonfigurasi | Sebagian | Halaman impor terbuka dan Play tertahan tanpa BIOS. Impor BIOS asli belum diuji |
+| 4 | BIOS dapat dikonfigurasi | Sebagian | Halaman BIOS terbuka dan Play tertahan tanpa BIOS. Impor BIOS asli belum diuji |
 | 5 | Runtime dapat diinisialisasi | Lulus | Runtime ARM64 siap di emulator, lewat penerjemah biner Android |
 | 6 | Game dapat boot | **Belum diuji** | Butuh BIOS dan ISO asli |
 | 7 | Grafik dapat dirender | **Belum diuji di Android** | |
 | 8 | Audio dapat dimainkan | **Belum diuji di Android** | |
-| 9 | Kontroler berfungsi | Sebagian | Navigasi launcher dengan D-pad lulus. Di dalam game belum diuji |
-| 10 | Save data dapat disimpan | **Belum diuji** | Halaman memory card terbuka |
+| 9 | Kontroler berfungsi | Sebagian | Gamepad virtual dikenali dan bisa menjelajahi launcher. Di dalam game belum diuji |
+| 10 | Save data dapat disimpan | Sebagian | Memory card dibuat, dipasang, dihapus, dan dipulihkan dari cadangan. Menyimpan dari dalam game belum diuji |
 | 11 | Save state dapat dimuat | **Belum diuji di Android** | |
-| 12 | Pengaturan grafis berpengaruh | **Belum diuji** | Pengaturannya milik ARMSX2 dan tersambung ke runtime |
+| 12 | Pengaturan grafis berpengaruh | Sebagian | Pengaturan tersimpan dan terbaca lagi. Pengaruhnya pada gambar game belum diuji |
 
 ### Tes runtime di CPU ARM64 asli
 
