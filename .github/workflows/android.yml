@@ -14,6 +14,7 @@ concurrency:
 
 permissions:
   contents: read
+  actions: read
 
 env:
   VERSION_NAME: 1.0.0-alpha1
@@ -94,37 +95,6 @@ jobs:
           path: dist/
 
   ui:
-    name: Launcher on an Android emulator (${{ matrix.screen }})
     needs: apk
-    runs-on: ubuntu-24.04
-    timeout-minutes: 60
-    strategy:
-      fail-fast: false
-      matrix:
-        include:
-          - { screen: tablet, profile: pixel_tablet }
-          - { screen: phone, profile: pixel_6 }
-    steps:
-      - uses: actions/checkout@v6
-      - uses: actions/download-artifact@v4
-        with: { name: UltramanNexusPS2-debug, path: dist }
-      - name: Allow KVM and make the test disc
-        run: |
-          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
-          sudo udevadm control --reload-rules && sudo udevadm trigger --name-match=kvm
-          sudo apt-get update -q && sudo apt-get install -yq genisoimage
-          scripts/make_test_disc.sh nexus-test.iso
-      - uses: reactivecircus/android-emulator-runner@v2
-        with:
-          api-level: 33
-          target: google_apis
-          arch: x86_64
-          profile: ${{ matrix.profile }}
-          cores: 4
-          ram-size: 6144M
-          disk-size: 6G
-          emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none
-          script: python3 scripts/ui_smoke.py dist/*-debug.apk ${{ env.APP_ID }} nexus-test.iso ui-${{ matrix.screen }}
-      - uses: actions/upload-artifact@v4
-        if: always()
-        with: { name: 'ui-${{ matrix.screen }}', path: 'ui-${{ matrix.screen }}', if-no-files-found: ignore }
+    uses: ./.github/workflows/ui.yml
+    with: { run: '${{ github.run_id }}' }
