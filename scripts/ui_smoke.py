@@ -157,8 +157,15 @@ def run():
     shot("d1")
     print("uinput alive:", pad.shell.poll(), flush=True)
     d = adb("shell", "dumpsys", "input", check=False)
-    for m in re.finditer(r"Nexus Test Pad", d):
-        print("DUMP", d[max(0, m.start() - 100):m.start() + 900].replace("\n", " | "), flush=True)
+    for word in ("RecentQueue", "FocusedWindows", "FocusRequests"):
+        at = d.find(word)
+        print("DUMP", d[at:at + 3500], flush=True)
+    log = adb("logcat", "-d", check=False)
+    print("LOG1", "\n".join(l for l in log.splitlines() if re.search(r"InputDispatcher|WindowManager|System.out.*(KEY|PAD|JOY|INPUT)", l))[-5000:], flush=True)
+    adb("shell", "input", "gamepad", "keyevent", "KEYCODE_DPAD_DOWN", check=False)
+    time.sleep(1)
+    adb("shell", "input", "gamepad", "keyevent", "KEYCODE_DPAD_DOWN", check=False)
+    shot("d1b")
     for code in (108, 108, 108):
         print(adb("emu", "event", "send", f"1:{code}:1", "0:0:0", f"1:{code}:0", "0:0:0", check=False))
         time.sleep(1)
