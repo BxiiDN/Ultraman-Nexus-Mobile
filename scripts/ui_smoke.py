@@ -86,6 +86,24 @@ def alive():
     return bool(adb("shell", "pidof", APP, check=False).strip())
 
 
+def scroll_to(pattern, swipes=4):
+    """The pages scroll on a phone, so what a tablet shows at once may be further down."""
+    for _ in range(swipes):
+        n = find(pattern, 3)
+        if n:
+            return n
+        w, h = map(int, re.findall(r"(\d+)x(\d+)", adb("shell", "wm", "size"))[-1])
+        w, h = max(w, h), min(w, h)
+        adb("shell", "input", "swipe", str(w * 7 // 10), str(h * 7 // 10), str(w * 7 // 10), str(h * 4 // 10), "400")
+        time.sleep(1)
+    return find(pattern, 3)
+
+
+def open_page(label, title):
+    """By the menu on the left, which is on every page."""
+    return tap(f"^{label}$", 20) and find(f"^{title}$", 20)
+
+
 def run():
     print("ABIs:", adb("shell", "getprop", "ro.product.cpu.abilist").strip())
     adb("shell", "settings", "put", "global", "hide_error_dialogs", "1", check=False)
@@ -105,15 +123,15 @@ def run():
     shot("01-launcher")
     if not opened:
         return
-    check("PS2 runtime starts", find(r"RUNTIME PS2 SIAP", 180))
+    check("PS2 runtime starts", find(r"^PS2 EMULATION$", 180))
     shot("02-runtime-ready")
 
     check("Play without an ISO asks for one", tap(r"^MULAI PERMAINAN") and find(r"ISO belum dipilih", 15))
     shot("03-play-no-iso")
-    check("Its button opens the ISO page", tap(r"^Pilih ISO$") and find(r"^Tambah game$", 20))
+    check("Its button opens the ISO page", tap(r"^Pilih ISO$") and find(r"^KELOLA ISO$", 20))
     shot("04-iso-page")
 
-    tap(r"^Pilih file ISO$")
+    tap(r"Pilih File ISO$")
     time.sleep(4)
     shot("05-file-picker")
     # Whole names only: the picker also has a "Preview the file ..." button on each file.
@@ -127,7 +145,8 @@ def run():
     check("ISO picked in Android's file picker", find(r"SLPS-20420", 60))
     shot("06-iso-read")
     check("Title comes from the game database", find(r"^(ウルトラマンネクサス|Ultraman Nexus)$", 10))
-    tap(r"^Kembali$")
+    check("The image is recognised by its contents", find(r"^Valid \(ISO-9660\)$", 10))
+    tap(r"^Main Menu$")
     # The name, with the serial after it only where the layout has no room for a description. The size
     # is the test disc's own, so it shows that the facts on this page are read and not written in.
     check("Main page shows the ISO", find(r"^MULAI PERMAINAN", 30) and find(r"^Ultraman Nexus(  \(SLPS-20420\))?$", 30) and find(r"^3 MB$", 30))
@@ -135,25 +154,66 @@ def run():
     shot("07-launcher-with-iso")
     check("Play without a BIOS asks for one", tap(r"^MULAI PERMAINAN") and find(r"BIOS PS2 belum diatur", 15))
     shot("08-play-no-bios")
-    check("Its button opens the BIOS page", tap(r"^Atur BIOS$") and not find(r"^MULAI PERMAINAN", 3))
-    shot("09-bios-page")
-    key("KEYCODE_BACK", "KEYCODE_BACK")
+    check("Its button opens the BIOS page", tap(r"^Atur BIOS$") and find(r"^INFORMASI$", 15) and find(r"^Belum diatur$", 5))
+    shot("09-information")
 
-    for name, label, expect in (
-        ("10-graphics", r"^Pengaturan Grafis$", r"Resolusi|Renderer|Upscal|Tampilan"),
-        ("11-saves", r"^Save Data$", r"^Memory Card PS2$"),
-        ("12-controls", r"^Pengaturan Kontrol$", r"Kontrol|Kontroler|Controller"),
-        ("13-information", r"^Informasi$", r"GPU dan driver"),
-    ):
-        ok = find(r"^MULAI PERMAINAN", 20) and tap(label) and find(expect, 30)
-        time.sleep(2)
-        check(f"Page opens: {name[3:]}", ok)
-        shot(name)
-        if name == "11-saves":
-            check("Memory card page opens", tap(r"^Kelola Memory Card$") and not find(r"^Simpan otomatis$", 3))
-            shot("11b-memory-cards")
-            key("KEYCODE_BACK")
-        key("KEYCODE_BACK")
+    # Graphics: a change is kept by Simpan, and asked about when the page is left without it.
+    check("Graphics page opens", open_page("Pengaturan Grafis", "PENGATURAN GRAFIS"))
+    shot("10-graphics")
+    check("Resolution changes", scroll_to(r"^Native PS2$") and tap(r"^Resolusi Internal: berikutnya$") and find(r"^1.5x Native$", 5))
+    shot("10b-graphics-changed")
+    tap(r"^Main Menu$")
+    check("Leaving with changes asks first", find(r"^Simpan perubahan", 10))
+    shot("10c-unsaved")
+    tap(r"^Simpan$")
+    check("The saved resolution is still there", find(r"^MULAI PERMAINAN", 15) and open_page("Pengaturan Grafis", "PENGATURAN GRAFIS") and find(r"^1.5x Native$", 10))
+    check("Reset Default puts it back", tap(r"^Reset Default$") and find(r"^Native PS2$", 5) and tap(r"^Simpan Pengaturan$"))
+    time.sleep(4)
+
+    # Memory cards: made, put in, deleted with a backup, and offered by Restore.
+    check("Save Data page opens", open_page("Save Data", "SAVE DATA"))
+    shot("11-saves")
+    check("A memory card is made", tap(r"Buat Memory Card$") and find(r"^Pasang Nexus01.ps2", 20))
+    shot("11b-card-made")
+    check("It goes into slot 1", tap(r"^Slot 1$") and find(r"^Slot 1: Nexus01.ps2$", 15) and find(r"/ 8.00 MB", 10))
+    time.sleep(4)
+    shot("11c-card-in-slot")
+    check("Deleting it asks first", scroll_to(r"^Hapus$") and tap(r"^Hapus$") and find(r"^Hapus Nexus01.ps2", 10))
+    shot("11d-delete")
+    gone = [n for n in nodes() if n.get("text") == "Hapus"]
+    if gone:
+        press(gone[-1])
+    check("It is deleted", find(r"^Belum dibuat", 15))
+    time.sleep(4)
+    check("Restore offers the backup", scroll_to(r"^Restore$") and tap(r"^Restore$") and find(r"^Restore Nexus01.ps2$", 10))
+    shot("11e-restore")
+    backups = [n for n in nodes() if re.search(r"\d{4}, \d\d:\d\d$", n.get("text", ""))]
+    if backups:
+        press(backups[-1])
+    check("The backup comes back", backups and find(r"/ 8.00 MB", 20))
+    time.sleep(4)
+    check("Memory card list opens", scroll_to(r"^Semua memory card$") and tap(r"^Semua memory card$") and not find(r"^SAVE DATA$", 3))
+    shot("11f-memory-cards")
+    key("KEYCODE_BACK")
+    check("Back returns to the page it came from", find(r"^SAVE DATA$", 15))
+
+    check("Controls page opens", open_page("Pengaturan Kontrol", "PENGATURAN KONTROL"))
+    shot("12-controls")
+    check("Layout preset changes", scroll_to(r"^Preset Layout$") and tap(r"^Preset Layout: berikutnya$") and find(r"^Nexus Combat$", 5))
+    shot("12b-controls-changed")
+    check("Controls are saved", scroll_to(r"^Simpan Pengaturan$") and tap(r"^Simpan Pengaturan$"))
+    time.sleep(4)
+    tap(r"^Main Menu$")
+    check("The saved preset is still there", open_page("Pengaturan Kontrol", "PENGATURAN KONTROL") and scroll_to(r"^Nexus Combat$"))
+    adb("shell", "input", "keyevent", "KEYCODE_BACK")
+    check("Back goes to the main page", find(r"^MULAI PERMAINAN", 15))
+
+    check("Information page opens", open_page("Informasi", "INFORMASI") and find(r"^v\S+ Open Source$", 15))
+    shot("13-information")
+    check("Licences and logs open", tap(r"^Lisensi & Log$") and find(r"GPL-3.0", 10))
+    shot("13b-licences")
+    tap(r"^Tutup$")
+    tap(r"^Main Menu$")
 
     find(r"^MULAI PERMAINAN", 20)
     # The first press only takes Android out of touch mode, the second lands on the first row.
