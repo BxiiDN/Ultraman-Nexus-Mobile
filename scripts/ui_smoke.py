@@ -147,10 +147,10 @@ def run():
     out = adb("install", "-g", APK, check=False)
     if not check("APK installs", "Success" in out, out.strip()[-120:]):
         return
-    # Turned before the app opens: the emulator itself ("bad color buffer handle") sometimes dies when a
-    # phone screen turns while a window is opening.
+    # Both screens are landscape to begin with and stay so: the emulator itself sometimes dies
+    # ("bad color buffer handle") when its screen turns while a window is opening.
     adb("shell", "settings", "put", "system", "accelerometer_rotation", "0")
-    adb("shell", "settings", "put", "system", "user_rotation", "0" if "tablet" in OUT.name else "1")
+    adb("shell", "settings", "put", "system", "user_rotation", "0")
     time.sleep(6)
     adb("logcat", "-c", check=False)
     adb("shell", "am", "start", "-W", "-n", f"{APP}/com.armsx2.BootSplashActivity")
