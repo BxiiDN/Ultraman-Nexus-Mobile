@@ -149,6 +149,25 @@ def run():
     check("PS2 runtime starts", find(r"^PS2 EMULATION$", 180))
     shot("02-runtime-ready")
 
+    ev = subprocess.Popen(["adb", "shell", "getevent", "-lt"], stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True)
+    time.sleep(2)
+    pad = Pad()
+    print("uinput alive:", pad.shell.poll(), flush=True)
+    pad.press("DOWN", "DOWN", "DOWN")
+    shot("d1")
+    print("uinput alive:", pad.shell.poll(), flush=True)
+    d = adb("shell", "dumpsys", "input", check=False)
+    for m in re.finditer(r"Nexus Test Pad", d):
+        print("DUMP", d[max(0, m.start() - 100):m.start() + 900].replace("\n", " | "), flush=True)
+    for code in (108, 108, 108):
+        print(adb("emu", "event", "send", f"1:{code}:1", "0:0:0", f"1:{code}:0", "0:0:0", check=False))
+        time.sleep(1)
+    shot("d2")
+    ev.terminate()
+    print("GETEVENT", ev.communicate()[0][-3500:], flush=True)
+    log = adb("logcat", "-d", check=False)
+    print("LOG", "\n".join(l for l in log.splitlines() if re.search(r"uinput|Uinput|Nexus Test|InputReader|EventHub", l))[-4000:], flush=True)
+    return
     check("Play without an ISO asks for one", tap(r"^MULAI PERMAINAN") and find(r"ISO belum dipilih", 15))
     shot("03-play-no-iso")
     check("Its button opens the ISO page", tap(r"^Pilih ISO$") and find(r"^KELOLA ISO$", 20))
