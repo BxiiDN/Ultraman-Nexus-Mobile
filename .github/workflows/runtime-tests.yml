@@ -1,0 +1,71 @@
+name: PS2 runtime tests (ARM64)
+
+# Builds the pinned runtime for ARM64 Linux and runs the engine's own unit tests on a real ARM64 CPU:
+# the EE, IOP and VU recompilers against the interpreter, GS, SPU2, IPU, memory cards and save states.
+# No BIOS or game is involved, so this says nothing about any one game booting.
+
+on:
+  push:
+    branches: [main]
+    paths: ['engine/ENGINE.lock', '.github/workflows/runtime-tests.yml']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-22.04-arm
+    timeout-minutes: 180
+    env:
+      CCACHE_DIR: ${{ github.workspace }}/.ccache
+      CCACHE_MAXSIZE: 800M
+    steps:
+      - uses: actions/checkout@v6
+      - run: scripts/prepare_engine.sh
+      - name: Install packages
+        working-directory: build/engine
+        run: |
+          wget -qO- https://apt.llvm.org/llvm-snapshot.gpg.key | sudo tee /etc/apt/trusted.gpg.d/apt.llvm.org.asc > /dev/null
+          sudo apt-add-repository -y 'deb http://apt.llvm.org/jammy/ llvm-toolchain-jammy-17 main'
+          sudo apt-get update -q
+          sudo apt-get -yq install build-essential ccache clang-17 cmake curl git lld-17 llvm-17 ninja-build nasm patchelf \
+            pkg-config zstd zlib1g-dev libasound2-dev libaio-dev libcurl4-openssl-dev libdbus-1-dev libdrm-dev libegl-dev \
+            libevdev-dev libgbm-dev libgudev-1.0-dev libinput-dev libopengl-dev libpcap-dev libpipewire-0.3-dev libpulse-dev \
+            libssl-dev libudev-dev libwayland-dev libx11-dev
+      - id: deps
+        uses: actions/cache@v4
+        with:
+          path: ~/deps
+          key: runtime-deps-${{ hashFiles('build/engine/.github/workflows/scripts/linux/build-dependencies-runner.sh', 'build/engine/.github/workflows/scripts/common/*.patch') }}
+      - name: Build dependencies
+        if: steps.deps.outputs.cache-hit != 'true'
+        working-directory: build/engine
+        run: ARMSX2_DEPS_STATIC=1 .github/workflows/scripts/linux/build-dependencies-runner.sh "$HOME/deps"
+      - uses: actions/cache@v4
+        with:
+          path: .ccache
+          key: runtime-ccache-${{ github.run_id }}
+          restore-keys: runtime-ccache-
+      - name: Build and run the tests
+        working-directory: build/engine
+        run: |
+          cmake -B build -G Ninja -DCMAKE_BUILD_TYPE=Devel -DCMAKE_PREFIX_PATH="$HOME/deps" \
+            -DCMAKE_C_COMPILER=clang-17 -DCMAKE_CXX_COMPILER=clang++-17 \
+            -DCMAKE_EXE_LINKER_FLAGS_INIT=-fuse-ld=lld -DCMAKE_MODULE_LINKER_FLAGS_INIT=-fuse-ld=lld \
+            -DCMAKE_C_COMPILER_LAUNCHER=ccache -DCMAKE_CXX_COMPILER_LAUNCHER=ccache \
+            -DENABLE_QT_UI=OFF -DENABLE_SDL_FRONTEND=OFF -DENABLE_GSRUNNER=OFF -DENABLE_TESTS=ON \
+            -DENABLE_RECOMPILER_TEST_HOOKS=ON -DENABLE_SETCAP=OFF -DUSE_BACKTRACE=OFF -DX11_API=OFF -DWAYLAND_API=OFF \
+            -DDISABLE_ADVANCE_SIMD=TRUE -DCMAKE_DISABLE_PRECOMPILE_HEADERS=ON
+          set -o pipefail
+          ninja -C build unittests 2>&1 | tee test-output.txt
+      - name: Summary
+        if: always()
+        working-directory: build/engine
+        run: |
+          { echo '### Runtime tests on '"$(uname -m)"; echo '```'
+            grep -E 'tests passed|tests failed|Test +#|\*\*\*Failed|\[  (PASSED|FAILED)' test-output.txt | tail -80
+            echo '```'; } | tee -a "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: { name: runtime-test-output, path: build/engine/test-output.txt, if-no-files-found: ignore }

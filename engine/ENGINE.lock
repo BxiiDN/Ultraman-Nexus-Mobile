@@ -1,0 +1,4 @@
+# The PS2 runtime this app is built on. Pinned: an update is a deliberate change of COMMIT,
+# followed by scripts/prepare_engine.sh, which stops if a patch no longer fits.
+URL=https://github.com/ARMSX2/ARMSX2
+COMMIT=c0346fd71e5ded7833b31010f0b0d05f530c708a

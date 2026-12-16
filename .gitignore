@@ -1,0 +1,19 @@
+/build/
+*.apk
+*.aab
+*.zip
+*.log
+# Never commit games, BIOS images or saves.
+*.iso
+*.chd
+*.cso
+*.zso
+*.bin
+*.rom0
+*.rom1
+*.rom2
+*.erom
+*.nvm
+*.mec
+*.ps2
+*.p2s
